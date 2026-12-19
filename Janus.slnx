@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Janus.Api/Janus.Api.csproj" />
+  <Project Path="Janus.Tests/Janus.Tests.csproj" />
+</Solution>
