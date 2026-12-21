@@ -9,6 +9,6 @@ public class Event
     public DateTime StartsAt { get; set; }
     public int Capacity { get; set; }
     public required string AdminTokenHash { get; set; }
-    public DateTime CreatedAt {get; set; }
+    public DateTime CreatedAt {get; set; } = DateTime.UtcNow;
     public List<Rsvp> Rsvps { get; set; } = new();
 }
