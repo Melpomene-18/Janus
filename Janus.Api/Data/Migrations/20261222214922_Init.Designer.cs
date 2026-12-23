@@ -12,23 +12,24 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Janus.Api.Migrations;
 
 [DbContext(typeof(AppDb))]
-[Migration("20261220211130_Init")]
-partial class _20261220211130_Init
+[Migration("20261222214922_Init")]
+partial class _20261222214922_Init
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.1")
+            .HasAnnotation("ProductVersion", "11.0.0")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
         modelBuilder.Entity("Janus.Api.Models.Event", b =>
             {
-                b.Property<string>("Id")
-                    .HasColumnType("text");
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
 
                 b.Property<string>("AdminTokenHash")
                     .IsRequired()
@@ -61,8 +62,9 @@ partial class _20261220211130_Init
 
         modelBuilder.Entity("Janus.Api.Models.Rsvp", b =>
             {
-                b.Property<string>("Id")
-                    .HasColumnType("text");
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
 
                 b.Property<DateTime?>("CheckedInAt")
                     .HasColumnType("timestamp with time zone");
@@ -77,9 +79,8 @@ partial class _20261220211130_Init
                 b.Property<string>("Email")
                     .HasColumnType("text");
 
-                b.Property<string>("EventId")
-                    .IsRequired()
-                    .HasColumnType("text");
+                b.Property<Guid>("EventId")
+                    .HasColumnType("uuid");
 
                 b.Property<string>("SessionTokenHash")
                     .IsRequired()

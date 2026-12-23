@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Janus.Api.Migrations;
 
 /// <inheritdoc />
-public partial class _20261220211130_Init : Migration
+public partial class _20261222214922_Init : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -15,7 +15,7 @@ public partial class _20261220211130_Init : Migration
             name: "Events",
             columns: table => new
             {
-                Id = table.Column<string>(type: "text", nullable: false),
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
                 Title = table.Column<string>(type: "text", nullable: false),
                 Description = table.Column<string>(type: "text", nullable: true),
                 Location = table.Column<string>(type: "text", nullable: false),
@@ -33,8 +33,8 @@ public partial class _20261220211130_Init : Migration
             name: "Rsvps",
             columns: table => new
             {
-                Id = table.Column<string>(type: "text", nullable: false),
-                EventId = table.Column<string>(type: "text", nullable: false),
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                EventId = table.Column<Guid>(type: "uuid", nullable: false),
                 SessionTokenHash = table.Column<string>(type: "text", nullable: false),
                 DisplayName = table.Column<string>(type: "text", nullable: false),
                 Email = table.Column<string>(type: "text", nullable: true),

@@ -16,7 +16,7 @@ partial class AppDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220211130_Init";
+    public override string LastMigrationId => "20261222214922_Init";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -29,8 +29,9 @@ partial class AppDbModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Janus.Api.Models.Event", b =>
             {
-                b.Property<string>("Id")
-                    .HasColumnType("text");
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
 
                 b.Property<string>("AdminTokenHash")
                     .IsRequired()
@@ -63,8 +64,9 @@ partial class AppDbModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Janus.Api.Models.Rsvp", b =>
             {
-                b.Property<string>("Id")
-                    .HasColumnType("text");
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
 
                 b.Property<DateTime?>("CheckedInAt")
                     .HasColumnType("timestamp with time zone");
@@ -79,9 +81,8 @@ partial class AppDbModelSnapshot : ModelSnapshot
                 b.Property<string>("Email")
                     .HasColumnType("text");
 
-                b.Property<string>("EventId")
-                    .IsRequired()
-                    .HasColumnType("text");
+                b.Property<Guid>("EventId")
+                    .HasColumnType("uuid");
 
                 b.Property<string>("SessionTokenHash")
                     .IsRequired()
