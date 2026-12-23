@@ -46,7 +46,7 @@ public static class EventEndpoints
             return Results.Created($"/events/{newEvent.Id}", new { newEvent.Id, adminToken });
         });
 
-        events.MapGet("/{id}", async (string id, AppDb db) =>
+        events.MapGet("/{id}", async (Guid id, AppDb db) =>
         {
             // Attempts to find the requested event, and if null returns not found.
             Event? res = await db.Events.FindAsync(id);
