@@ -2,7 +2,7 @@ namespace Janus.Api.Models;
 
 public class Event
 {
-    public string Id { get; set; } = Guid.NewGuid().ToString();
+    public Guid Id { get; set; } = Guid.NewGuid();
     public required string Title { get; set; }
     public string? Description { get; set; } 
     public required string Location { get; set; }
