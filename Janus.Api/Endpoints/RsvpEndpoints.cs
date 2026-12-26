@@ -11,10 +11,6 @@ public static class RsvpEndpoints
     {
         app.MapPost("/events/{id}/rsvp", async (Guid id, HttpRequest request, RsvpRequest rsvp, AppDb db) =>
         {  
-            // TODO: Adding this here now, but later on I will need to readjust logic so that we can re-RSVP to events the user cancelled from.
-            // TODO: Also adding this, but plan on solving next. Currently there is a race condition between submitting two request tokens from the same user at the same time.
-            // TODO: Lastly, a race condition from two different users at the same time right before max capacity. Can result in the capacity exceeding the limit.
-
             // First, we need to ensure that we have a valid session token. Hashes if so.
             string? tokenHash = SessionToken.HashIfValid(SessionToken.ReadHeader(request));
             if (tokenHash is null)
@@ -22,37 +18,58 @@ public static class RsvpEndpoints
                 return Results.Unauthorized();
             }
 
+            // Open a transaction.
+            await using var transaction = await db.Database.BeginTransactionAsync();
+
             // Attempts to find the event using the provided id. Returns a 404 if not found.
-            Event? rsvpEvent = await db.Events.FindAsync(id);
+            var rsvpEvent = await db.Events
+                .FromSql($"SELECT * FROM \"Events\" WHERE \"Id\" = {id} FOR UPDATE") // We want to lock the specific event row.
+                .FirstOrDefaultAsync();
+
             if (rsvpEvent is null)
             {
                 return Results.NotFound("Event not found.");
             }
 
-            // Checks to ensure that the user hasn't already submitted an rsvp.
-            bool hasRsvp = await db.Rsvps.AnyAsync(r => r.EventId == id && r.SessionTokenHash == tokenHash);
-            if (hasRsvp)
+            // Obtain the number of active rsvp's to that event.
+            int rsvpGoing = await db.Rsvps.CountAsync((r) => r.EventId == id && r.Status == RsvpStatus.Going);
+
+            // Checks to ensure that the user hasn't already submitted an rsvp (or at least, one that isn't already cancelled).
+            var rsvpExist = await db.Rsvps.FirstOrDefaultAsync(r => r.EventId == id && r.SessionTokenHash == tokenHash);
+            if (rsvpExist is not null && rsvpExist.Status != RsvpStatus.Cancelled)
             {
                 return Results.Conflict("Duplicate rsvp found.");
             }
-
-            // Obtain the number of active rsvp's to that event, creating a new Rsvp object in accordance to it.
-            int rsvpGoing = await db.Rsvps.CountAsync((r) => r.EventId == id && r.Status == RsvpStatus.Going);
-            Rsvp newRsvp = new()
+            
+            Rsvp rsvpRecord;
+            if (rsvpExist is not null && rsvpExist.Status == RsvpStatus.Cancelled)
             {
-                EventId = id,
-                SessionTokenHash = tokenHash,
-                DisplayName = rsvp.DisplayName,
-                Email = rsvp.Email,
-                Status = rsvpGoing >= rsvpEvent.Capacity ? RsvpStatus.Waitlisted : RsvpStatus.Going
-            };
+                rsvpExist.DisplayName = rsvp.DisplayName;
+                rsvpExist.Email = rsvp.Email;
+                rsvpExist.CreatedAt = DateTime.UtcNow;
+                rsvpExist.Status = rsvpGoing >= rsvpEvent.Capacity ? RsvpStatus.Waitlisted : RsvpStatus.Going;
+                rsvpExist.CheckedInAt = null;
+                rsvpRecord = rsvpExist;
+            } else
+            {
+                // Add the rsvp to our rsvp table,
+                rsvpRecord = new Rsvp
+                {
+                    EventId = id,
+                    SessionTokenHash = tokenHash,
+                    DisplayName = rsvp.DisplayName,
+                    Email = rsvp.Email,
+                    Status = rsvpGoing >= rsvpEvent.Capacity ? RsvpStatus.Waitlisted : RsvpStatus.Going
+                };
+                db.Rsvps.Add(rsvpRecord);
+            }
 
-            // Add the rsvp to our rsvp table, before saving the changes.
-            db.Rsvps.Add(newRsvp);
+            // Save changes and commit the transaction.
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             // Return a 201 status.
-            return Results.Created($"/me/rsvps", new { newRsvp.Id, newRsvp.Status, newRsvp.EventId });
+            return Results.Created($"/me/rsvps", new { rsvpRecord.Id, rsvpRecord.Status, rsvpRecord.EventId });
         });
 
         app.MapGet("/me/rsvps", async (HttpRequest request, AppDb db) =>
@@ -83,6 +100,65 @@ public static class RsvpEndpoints
 
             // Return those RSVPs.
             return Results.Ok(myEvents);
+        });
+        
+        app.MapDelete("/events/{id}/rsvp", async (Guid id, HttpRequest request, AppDb db) =>
+        {
+            // Hashes and validates the session token.
+            string? tokenHash = SessionToken.HashIfValid(SessionToken.ReadHeader(request));
+            if (tokenHash is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            // Creates a transaction.
+            await using var transaction = await db.Database.BeginTransactionAsync();
+
+            // Checks to see if the event exists before locking it.
+            var rsvpEvent = await db.Events
+                .FromSql($"SELECT * FROM \"Events\" WHERE \"Id\" = {id} FOR UPDATE") // We want to lock the specific event row.
+                .FirstOrDefaultAsync();
+
+            if (rsvpEvent is null)
+            {
+                return Results.NotFound("Event not found.");
+            }
+
+            // Checks to see if the user already submitted an rsvp, and that it isn't already cancelled.
+            var rsvp = await db.Rsvps.FirstOrDefaultAsync(r => 
+                r.EventId == id 
+                && r.SessionTokenHash == tokenHash 
+                && r.Status != RsvpStatus.Cancelled
+            );
+
+            if (rsvp is null)
+            {
+                return Results.NotFound("Either the user has not rsvp'd, or the rsvp was cancelled");
+            }
+
+            bool wasGoing = rsvp.Status == RsvpStatus.Going;
+            rsvp.Status = RsvpStatus.Cancelled;
+
+            if (wasGoing)
+            {
+                // Determines the person next in line to be promoted in the rsvp list.
+                var nextInLine = await db.Rsvps
+                    .Where(r => r.EventId == id && r.Status == RsvpStatus.Waitlisted)
+                    .OrderBy(r => r.CreatedAt)
+                    .ThenBy(r => r.Id) // Easy way to deal with tie breakers.
+                    .FirstOrDefaultAsync();
+                
+                if (nextInLine is not null)
+                {
+                    nextInLine.Status = RsvpStatus.Going;
+                }
+            }
+
+            // Save and commit changes.
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            return Results.NoContent();        
         });
     }
 }
