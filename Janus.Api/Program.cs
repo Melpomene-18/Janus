@@ -23,3 +23,4 @@ app.MapEventEndpoints();
 app.MapRsvpEndpoints();
 
 app.Run();
+public partial class Program { } // Doing this for the tests.
