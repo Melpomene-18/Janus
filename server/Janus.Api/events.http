@@ -1,0 +1,122 @@
+@host = http://localhost:5118
+@tokenA = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+@tokenB = bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+
+### 1. Create an event with capacity 1 (expect 201; the response has id and adminToken)
+# @name createEvent
+POST {{host}}/events
+Content-Type: application/json
+
+{
+  "title": "Study Night",
+  "description": "Midterm prep",
+  "location": "UA 1350",
+  "startsAt": "2027-01-15T18:00:00Z",
+  "capacity": 1
+}
+
+###
+@eventId = {{createEvent.response.body.id}}
+
+### 2. Get the event (expect 200, spotsLeft = 1)
+GET {{host}}/events/{{eventId}}
+
+### 3. RSVP as A (expect 201, status "Going")
+POST {{host}}/events/{{eventId}}/rsvp
+Content-Type: application/json
+X-Session-Token: {{tokenA}}
+
+{
+  "displayName": "Alice",
+  "email": "alice@example.com"
+}
+
+### 4. RSVP as A again (expect 409)
+POST {{host}}/events/{{eventId}}/rsvp
+Content-Type: application/json
+X-Session-Token: {{tokenA}}
+
+{
+  "displayName": "Alice",
+  "email": null
+}
+
+### 5. RSVP as B (expect 201, status "Waitlisted")
+POST {{host}}/events/{{eventId}}/rsvp
+Content-Type: application/json
+X-Session-Token: {{tokenB}}
+
+{
+  "displayName": "Bob",
+  "email": null
+}
+
+### 6. Get the event again (expect spotsLeft = 0)
+GET {{host}}/events/{{eventId}}
+
+### 7. My RSVPs as A (expect one entry, Going)
+GET {{host}}/me/rsvps
+X-Session-Token: {{tokenA}}
+
+### 8. My RSVPs as B (expect one entry, Waitlisted)
+GET {{host}}/me/rsvps
+X-Session-Token: {{tokenB}}
+
+### ---------- Failure cases ----------
+
+### 9. No token header (expect 401)
+GET {{host}}/me/rsvps
+
+### 10. Token too short (expect 401)
+GET {{host}}/me/rsvps
+X-Session-Token: tooshort
+
+### 11. RSVP with no token (expect 401)
+POST {{host}}/events/{{eventId}}/rsvp
+Content-Type: application/json
+
+{ "displayName": "Nobody", "email": null }
+
+### 12. Unknown event (expect 404)
+POST {{host}}/events/00000000-0000-0000-0000-000000000000/rsvp
+Content-Type: application/json
+X-Session-Token: {{tokenA}}
+
+{ "displayName": "Alice", "email": null }
+
+### 13. Malformed event id (expect 400)
+GET {{host}}/events/not-a-guid
+
+### 14. Missing display name (expect 400)
+POST {{host}}/events/{{eventId}}/rsvp
+Content-Type: application/json
+X-Session-Token: {{tokenA}}
+
+{ "displayName": "", "email": null }
+
+### 15. Bad email (expect 400)
+POST {{host}}/events/{{eventId}}/rsvp
+Content-Type: application/json
+X-Session-Token: {{tokenA}}
+
+{ "displayName": "Alice", "email": "not-an-email" }
+
+### ---------- Event validation ----------
+
+### 16. Empty title (expect 400)
+POST {{host}}/events
+Content-Type: application/json
+
+{ "title": "", "location": "UA 1350", "startsAt": "2027-01-15T18:00:00Z", "capacity": 5 }
+
+### 17. Capacity 0 (expect 400)
+POST {{host}}/events
+Content-Type: application/json
+
+{ "title": "X", "location": "UA 1350", "startsAt": "2027-01-15T18:00:00Z", "capacity": 0 }
+
+### 18. Start time in the past (expect 400)
+POST {{host}}/events
+Content-Type: application/json
+
+{ "title": "X", "location": "UA 1350", "startsAt": "2020-01-01T18:00:00Z", "capacity": 5 }
