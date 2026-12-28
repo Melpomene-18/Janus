@@ -2,7 +2,7 @@ public static class SessionToken
 {
     const string XSessionToken = "X-Session-Token";
     const int MinTokenLength = 32;
-    public static string? ReadHeader(HttpRequest request)
+    public static string? ReadSessionTokenHeader(HttpRequest request)
     {
         // Parse a string contained in X-Session-Token, ensures its not empty, before returning it's raw value if successful.
         string? raw = request.Headers[XSessionToken];
