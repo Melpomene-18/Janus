@@ -21,6 +21,7 @@ var app = builder.Build();
 app.MapGet("/", () => "Hello World!");
 app.MapEventEndpoints();
 app.MapRsvpEndpoints();
+app.MapAdminEndpoints();
 
 app.Run();
 public partial class Program { } // Doing this for the tests.
