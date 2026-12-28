@@ -12,7 +12,7 @@ public static class RsvpEndpoints
         app.MapPost("/events/{id}/rsvp", async (Guid id, HttpRequest request, RsvpRequest rsvp, AppDb db) =>
         {  
             // First, we need to ensure that we have a valid session token. Hashes if so.
-            string? tokenHash = SessionToken.HashIfValid(SessionToken.ReadHeader(request));
+            string? tokenHash = SessionToken.HashIfValid(SessionToken.ReadSessionTokenHeader(request));
             if (tokenHash is null)
             {
                 return Results.Unauthorized();
@@ -75,7 +75,7 @@ public static class RsvpEndpoints
         app.MapGet("/me/rsvps", async (HttpRequest request, AppDb db) =>
         {
             // Get the token hash, ensure it's valid.
-            string? tokenHash = SessionToken.HashIfValid(SessionToken.ReadHeader(request));
+            string? tokenHash = SessionToken.HashIfValid(SessionToken.ReadSessionTokenHeader(request));
             if (tokenHash is null)
             {
                 return Results.Unauthorized();
@@ -105,7 +105,7 @@ public static class RsvpEndpoints
         app.MapDelete("/events/{id}/rsvp", async (Guid id, HttpRequest request, AppDb db) =>
         {
             // Hashes and validates the session token.
-            string? tokenHash = SessionToken.HashIfValid(SessionToken.ReadHeader(request));
+            string? tokenHash = SessionToken.HashIfValid(SessionToken.ReadSessionTokenHeader(request));
             if (tokenHash is null)
             {
                 return Results.Unauthorized();
