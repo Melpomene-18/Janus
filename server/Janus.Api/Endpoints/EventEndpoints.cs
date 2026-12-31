@@ -21,7 +21,10 @@ public static class EventEndpoints
             // Ensures the user isn't creating an event scheduled in the past. Has a 1 minute grace period.
             if (startsAtUtc < DateTime.UtcNow.AddMinutes(-1))
             {
-                return Results.BadRequest("Start time cannot be in the past.");
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    { nameof(req.StartsAt), ["Start time cannot be in the past."] }
+                });
             }
 
             // Generate an admin token using our token helper.
@@ -52,7 +55,7 @@ public static class EventEndpoints
             Event? res = await db.Events.FindAsync(id);
             if (res is null)
             {
-                return Results.NotFound();
+                return Results.Problem(detail: "Event not found.", statusCode: StatusCodes.Status404NotFound);
             }
 
             // Calculates the number of slots left available by first deducing how many people are going in the first place.

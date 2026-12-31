@@ -64,12 +64,12 @@ public static class AdminEndpoints
             
             if (rsvpRow is null)
             {
-                return Results.NotFound();
+                return Results.Problem(detail: "RSVP not found.", statusCode: StatusCodes.Status404NotFound);
             }
 
             if (rsvpRow.Status != RsvpStatus.Going)
             {
-                return Results.Conflict("Can't check in to an event you aren't already going to.");
+                return Results.Problem(detail: "Can't check in to an event you aren't already going to.", statusCode: StatusCodes.Status409Conflict);
             }
 
             if (rsvpRow.CheckedInAt is null)

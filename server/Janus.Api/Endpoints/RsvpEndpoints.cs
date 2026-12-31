@@ -15,7 +15,7 @@ public static class RsvpEndpoints
             string? tokenHash = SessionToken.HashIfValid(SessionToken.ReadSessionTokenHeader(request));
             if (tokenHash is null)
             {
-                return Results.Unauthorized();
+                return Results.Problem(detail: "Missing or invalid session token.", statusCode: StatusCodes.Status401Unauthorized);
             }
 
             // Open a transaction.
@@ -28,7 +28,7 @@ public static class RsvpEndpoints
 
             if (rsvpEvent is null)
             {
-                return Results.NotFound("Event not found.");
+                return Results.Problem(detail: "Event not found.", statusCode: StatusCodes.Status404NotFound);
             }
 
             // Obtain the number of active rsvp's to that event.
@@ -38,7 +38,7 @@ public static class RsvpEndpoints
             var rsvpExist = await db.Rsvps.FirstOrDefaultAsync(r => r.EventId == id && r.SessionTokenHash == tokenHash);
             if (rsvpExist is not null && rsvpExist.Status != RsvpStatus.Cancelled)
             {
-                return Results.Conflict("Duplicate rsvp found.");
+                return Results.Problem(detail: "Duplicate rsvp found.", statusCode: StatusCodes.Status409Conflict);
             }
             
             Rsvp rsvpRecord;
@@ -78,7 +78,7 @@ public static class RsvpEndpoints
             string? tokenHash = SessionToken.HashIfValid(SessionToken.ReadSessionTokenHeader(request));
             if (tokenHash is null)
             {
-                return Results.Unauthorized();
+                return Results.Problem(detail: "Missing or invalid session token.", statusCode: StatusCodes.Status401Unauthorized);
             }
 
             // Gather from the database information about the RSVPs that the user currently has, excluding Cancelled ones.
@@ -108,7 +108,7 @@ public static class RsvpEndpoints
             string? tokenHash = SessionToken.HashIfValid(SessionToken.ReadSessionTokenHeader(request));
             if (tokenHash is null)
             {
-                return Results.Unauthorized();
+                return Results.Problem(detail: "Missing or invalid session token.", statusCode: StatusCodes.Status401Unauthorized);
             }
 
             // Creates a transaction.
@@ -121,7 +121,7 @@ public static class RsvpEndpoints
 
             if (rsvpEvent is null)
             {
-                return Results.NotFound("Event not found.");
+                return Results.Problem(detail: "Event not found.", statusCode: StatusCodes.Status404NotFound);
             }
 
             // Checks to see if the user already submitted an rsvp, and that it isn't already cancelled.
@@ -133,7 +133,7 @@ public static class RsvpEndpoints
 
             if (rsvp is null)
             {
-                return Results.NotFound("Either the user has not rsvp'd, or the rsvp was cancelled");
+                return Results.Problem(detail: "Either the user has not rsvp'd, or the rsvp was cancelled.", statusCode: StatusCodes.Status404NotFound);
             }
 
             bool wasGoing = rsvp.Status == RsvpStatus.Going;
