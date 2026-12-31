@@ -35,7 +35,7 @@ public static class AdminToken
         string? rawToken = ReadAdminTokenHeader(request);
         if (rawToken is null)
         {
-            return Results.Unauthorized();
+            return Results.Problem(detail: "Invalid admin token.", statusCode: StatusCodes.Status401Unauthorized);
         }
 
         // We want to ensure that the provided id corresponds to a preexisting event.
@@ -46,14 +46,14 @@ public static class AdminToken
 
         if (adminTokenHash is null)
         {
-            return Results.NotFound("Event not found.");
+            return Results.Problem(detail: "Event not found.", statusCode: StatusCodes.Status404NotFound);
         }
 
         // We want to make sure that the provided admin token also matches with the provided session's admin hash.
         bool hasMatch = VerifyAdminToken(rawToken, adminTokenHash);
         if (!hasMatch)
         {
-            return Results.StatusCode(StatusCodes.Status403Forbidden);
+            return Results.Problem(detail: "Forbidden.", statusCode: StatusCodes.Status403Forbidden);
         }
 
         return null; // Token is valid for this event.
