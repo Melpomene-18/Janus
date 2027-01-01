@@ -2,6 +2,11 @@
 
 Janus is a link-based event RSVP app with both capacity and automatic waitlist management. An organizer creates an event, and subsequently shares that link. Any attendee with a name is sufficient, all without the need for an account, or password. When someone cancels, the next person on the waitlist is promoted.
 
+## Live Demo
+Web app is [deployed and live on Render](https://janusrsvp.onrender.com/).
+
+Note: Hosted on Render and Neon free tier plans. After some inactivity you'll need to wait ~30-50 seconds for the server and database to wake up on first visit.
+
 ## Screenshots
 
 Not yet, still a WIP.
@@ -62,7 +67,7 @@ Note: The admin link is carried through a URL fragment (`#`) for security reason
 - **Capacity is enforced with a row lock.** RSVP and cancel run in a transaction that starts with `SELECT ... FOR UPDATE` on the event row. Concurrent requests for the same event take turns, so the last spot can never be given to two people. A first version without the lock failed its own concurrency test (11 people "Going" on a 3-seat event), which is how I confirmed the fix worked.
 - **Cancel and promote are one transaction.** Both must either succeed, or fail together.
 - **Tokens are stored hashed** (SHA-256). They are long and random, so a fast hash is sufficient. Admin tokens are thus compared in constant time.
-- **The admin token is embedded in the URL fragment,** which browsers never send to the server. Thus it stays out of server logs and `Referer` headers. The page clears it from the address bar after having saved it.
+- **The admin token is embedded in the URL fragment,** which browsers never send to the server. It stays out of server logs and `Referer` headers. The page clears it from the address bar after having saved it.
 - **Identity is per device.** The browser generates its own session token and the server only stores its hash. This was chosen over accounts since the app doesn't really need stronger guarantees.
 - **Event IDs are random GUIDs, and there is no public listing,** so the link is the only access control.
 - ** Re-RSVPing resets your place in line.** A cancelled row is then reused (we couldn't technically create a second anyways due to a `UNIQUE` constraint), and its timestamp is reset. As such, cancelling and re-booking can't be used to jump the waitlist.
