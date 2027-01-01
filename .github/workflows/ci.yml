@@ -6,7 +6,7 @@ on:
     branches: [main]
   pull_request:
 
-# Two jobs run in parallel, won't obfuscate errors caused by client or server.
+# Two jobs run in parallel, so it won't obfuscate errors caused by client or server.
 jobs:
   server:
     runs-on: ubuntu-latest
@@ -29,14 +29,14 @@ jobs:
     defaults:
       run:
         working-directory: server
-      steps:
-        - uses: actions/checkout@v4
-        - uses: actions/setup-dotnet@v4
-          with:
-            dotnet-version: 11.0.x
-        - run: dotnet restore
-        - run: dotnet build --no-restore
-        - run: dotnet test --no-build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet restore
+      - run: dotnet build --no-restore
+      - run: dotnet test --no-build
 
   client:
     runs-on: ubuntu-latest
