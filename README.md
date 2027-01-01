@@ -59,6 +59,15 @@ Note: The admin link is carried through a URL fragment (`#`) for security reason
 | POST | `/events/{id}/checkin/{rsvpId}` | admin | Checks and attendee in |
 
 ## Design Decisions
+- **Capacity is enforced with a row lock.** RSVP and cancel run in a transaction that starts with `SELECT ... FOR UPDATE` on the event row. Concurrent requests for the same event take turns, so the last spot can never be given to two people. A first version without the lock failed its own concurrency test (11 people "Going" on a 3-seat event), which is how I confirmed the fix worked.
+- **Cancel and promote are one transaction.** Both must either succeed, or fail together.
+- **Tokens are stored hashed** (SHA-256). They are long and random, so a fast hash is sufficient. Admin tokens are thus compared in constant time.
+- **The admin token is embedded in the URL fragment,** which browsers never send to the server. Thus it stays out of server logs and `Referer` headers. The page clears it from the address bar after having saved it.
+- **Identity is per device.** The browser generates its own session token and the server only stores its hash. This was chosen over accounts since the app doesn't really need stronger guarantees.
+- **Event IDs are random GUIDs, and there is no public listing,** so the link is the only access control.
+- ** Re-RSVPing resets your place in line.** A cancelled row is then reused (we couldn't technically create a second anyways due to a `UNIQUE` constraint), and its timestamp is reset. As such, cancelling and re-booking can't be used to jump the waitlist.
+- **Check-in is idempotent,** and a repeat check-in keeps the original timestamp.
+- **Errors are Problem Details,** so the frontend shows one consistent shape.
 
 ## Running Locally
 
@@ -103,13 +112,13 @@ Integration tests do run against a real Postgres database, since the row lock ne
 
 ## Limitations and Next Steps
 - Because identity is per device. Clearing site data loses the list of your RSVPs and any stored admin links. Furthermore, the admin link cannot be recovered if lost.
-- Email addresses are currently collected, but no email as of yet are sent. The next step would involve confirmation and waitlist-promotion emails.
-- No rate limiting. Anyone right now can create events or RSVPs freely. THus a per-IP limit is the next step.
-- QR-code self check-in is not build. Check-in is currently done by the organizer from the admin page.
-- A race condition involving a check-in and cancel happening at the same time leaves a cancelled RSVP with a check-in timestamp. It is purely cosmetic as this is already hidden from the admin list, and consequently is harmless.
+- Email addresses are currently collected, but no emails as of yet are sent. The next step would involve confirmation and waitlist-promotion emails.
+- No rate limiting. Anyone right now can create events or RSVPs freely. Thus a per-IP limit is the next step.
+- QR-code self check-in is not built. Check-in is currently done by the organizer from the admin page.
+- A race condition involving a check-in and cancel happening at the same time leaves a cancelled RSVP with a check-in timestamp. It is purely cosmetic as this is already hidden from the admin list.
 - Old events are never deleted. Thus, a scheduled cleanup would solve this.
 - Migrations run at startup, which at this scale is fine. However, if I ever expand the API, I would need to redesign how I do so.
 - The admin token is stored in `localStorage`, which is a consideration for XSS injections, if one is ever introduced.
 
 ## Author
-Kane Harlowe, or more simply put: Melpomene-18.
+Kane Harlowe / Melpomene-18.
