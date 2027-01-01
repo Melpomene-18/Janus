@@ -211,7 +211,7 @@ export default function EventPage() {
                     <button
                         type="submit"
                         disabled={isSubmitting || formData.displayName.trim() === ''}
-                        className={`w-full py-2.5 px-4 text-white font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition shadow-sm ${
+                        className={`w-full py-2.5 px-4 text-white font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed shadow-sm ${
                             isFull
                                 ? 'bg-slate-900 hover:bg-slate-800'
                                 : 'bg-orange-600 hover:bg-orange-700'
@@ -267,7 +267,7 @@ export default function EventPage() {
                     </div>
 
                     {submitError && (
-                        <div role="alert" className="p-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">
+                        <div role="alert" className="p-3 text-sm text-red-700 text-center bg-red-100 border border-red-200 rounded-lg">
                             {submitError}
                         </div>
                     )}

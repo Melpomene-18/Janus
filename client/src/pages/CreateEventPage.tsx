@@ -279,7 +279,7 @@ export default function CreateEventPage() {
                 <button
                     type="submit"
                     disabled={!isFormValid || isSubmitting}
-                    className="w-full py-2.5 px-4 bg-orange-600 text-white font-medium rounded-lg hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-sm"
+                    className="w-full py-2.5 px-4 bg-orange-600 text-white font-medium rounded-lg hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
                 >
                     {isSubmitting ? "Creating Event..." : "Create Event"}
                 </button>

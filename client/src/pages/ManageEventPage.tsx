@@ -215,8 +215,8 @@ export default function ManageEventPage() {
 
                                     <div className="shrink-0">
                                         {checkedInTime ? (
-                                            <span className="inline-flex items-center px-2.5 py-1 text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg">
-                                                Checked in &bull; {checkedInTime}
+                                            <span className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-emerald-700">
+                                                Checked in - {checkedInTime}
                                             </span>
                                         ) : isGoing ? (
                                             <button
