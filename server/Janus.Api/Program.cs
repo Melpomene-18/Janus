@@ -34,6 +34,11 @@ var windowMinutesCreateEvent = builder.Configuration.GetValue("RateLimiting:Crea
 var permitLimitGeneral = builder.Configuration.GetValue("RateLimiting:General:PermitLimit", 120);
 var windowMinutesGeneral = builder.Configuration.GetValue("RateLimiting:General:WindowMinutes", 1);
 
+static string GetClientIp(HttpContext httpContext) =>
+    httpContext.Request.Headers["CF-Connecting-IP"].FirstOrDefault()
+    ?? httpContext.Connection.RemoteIpAddress?.ToString()
+    ?? "unknown";
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -54,7 +59,7 @@ builder.Services.AddRateLimiter(options =>
 
     options.AddPolicy("create-event", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            GetClientIp(httpContext),
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = permitLimitCreateEvent,
@@ -64,7 +69,7 @@ builder.Services.AddRateLimiter(options =>
 
     options.AddPolicy("general", httpContext =>
     RateLimitPartition.GetFixedWindowLimiter(
-        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            GetClientIp(httpContext),
         _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = permitLimitGeneral,
