@@ -73,6 +73,7 @@ Note: The admin link is carried through a URL fragment (`#`) for security reason
 - ** Re-RSVPing resets your place in line.** A cancelled row is then reused (we couldn't technically create a second anyways due to a `UNIQUE` constraint), and its timestamp is reset. As such, cancelling and re-booking can't be used to jump the waitlist.
 - **Check-in is idempotent,** and a repeat check-in keeps the original timestamp.
 - **Errors are Problem Details,** so the frontend shows one consistent shape.
+- **Rate limiting tracks per-IP in a fixed window**, modifiable by our C# config file, and trusting `X-Forwarded-For` so that rather than Render acting as a middleman, it instead looks at the header to find the attached IP address of the user.
 
 ## Running Locally
 
@@ -81,7 +82,8 @@ Requirements" .NET 11 SDK, Node.js [22+], PostgreSQL.
 ```bash
 git clone https://github.com/Melpomene-18/Janus.git
 cd Janus
-createdb janus
+createdb janus_dev
+createdb janus_test
 ```
 
 API (migrations run automatically on startup):
@@ -118,12 +120,12 @@ Integration tests do run against a real Postgres database, since the row lock ne
 ## Limitations and Next Steps
 - Because identity is per device. Clearing site data loses the list of your RSVPs and any stored admin links. Furthermore, the admin link cannot be recovered if lost.
 - Email addresses are currently collected, but no emails as of yet are sent. The next step would involve confirmation and waitlist-promotion emails.
-- No rate limiting. Anyone right now can create events or RSVPs freely. Thus a per-IP limit is the next step.
 - QR-code self check-in is not built. Check-in is currently done by the organizer from the admin page.
 - A race condition involving a check-in and cancel happening at the same time leaves a cancelled RSVP with a check-in timestamp. It is purely cosmetic as this is already hidden from the admin list.
 - Old events are never deleted. Thus, a scheduled cleanup would solve this.
 - Migrations run at startup, which at this scale is fine. However, if I ever expand the API, I would need to redesign how I do so.
 - The admin token is stored in `localStorage`, which is a consideration for XSS injections, if one is ever introduced.
+- Through our rate limiting implementation, counts from specific users are wiped on reset, and furthermore, if I were to run multiple instances they would not be shared. Not so much an issue in this case, but worth noting.
 
 ## Author
 Kane Harlowe / Melpomene-18.
