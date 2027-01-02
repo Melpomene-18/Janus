@@ -70,7 +70,8 @@ public static class RsvpEndpoints
 
             // Return a 201 status.
             return Results.Created($"/me/rsvps", new { rsvpRecord.Id, rsvpRecord.Status, rsvpRecord.EventId });
-        });
+        })
+        .RequireRateLimiting("general");
 
         app.MapGet("/me/rsvps", async (HttpRequest request, AppDb db) =>
         {
@@ -100,7 +101,8 @@ public static class RsvpEndpoints
 
             // Return those RSVPs.
             return Results.Ok(myEvents);
-        });
+        })
+        .RequireRateLimiting("general");
         
         app.MapDelete("/events/{id}/rsvp", async (Guid id, HttpRequest request, AppDb db) =>
         {
@@ -159,6 +161,7 @@ public static class RsvpEndpoints
             await transaction.CommitAsync();
 
             return Results.NoContent();        
-        });
+        })
+        .RequireRateLimiting("general");
     }
 }

@@ -47,7 +47,8 @@ public static class EventEndpoints
             
             // Return the link, as well as the admin token.
             return Results.Created($"/events/{newEvent.Id}", new { newEvent.Id, adminToken });
-        });
+        })
+        .RequireRateLimiting("create-event");
 
         events.MapGet("/{id}", async (Guid id, AppDb db) =>
         {
