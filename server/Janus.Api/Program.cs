@@ -105,6 +105,13 @@ app.MapGet("/", () => "Hello World!");
 app.MapEventEndpoints();
 app.MapRsvpEndpoints();
 app.MapAdminEndpoints();
+app.MapGet("/debug/ip", (HttpContext ctx) => new
+{
+    remoteIp = ctx.Connection.RemoteIpAddress?.ToString(),
+    forwardedFor = ctx.Request.Headers["X-Forwarded-For"].ToString(),
+    cfConnectingIp = ctx.Request.Headers["CF-Connecting-IP"].ToString(),
+    trueClientIp = ctx.Request.Headers["True-Client-IP"].ToString()
+});
 
 app.Run();
 public partial class Program { } // Expose the class for integration tests.
