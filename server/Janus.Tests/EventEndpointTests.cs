@@ -1,6 +1,5 @@
 using System.Net;
 using Janus.Api.Dtos;
-using Microsoft.VisualBasic;
 
 public class EventEndpointTests : IClassFixture<JanusFactory>
 {

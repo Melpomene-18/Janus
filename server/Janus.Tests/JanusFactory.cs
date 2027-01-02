@@ -6,22 +6,17 @@ public class JanusFactory : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        var config = new ConfigurationBuilder()
+            .AddUserSecrets<Program>(optional: true)
+            .Build();
 
-        builder.ConfigureAppConfiguration((context, config) =>
+        var testConnection = config.GetConnectionString("Test");
+        if (!string.IsNullOrEmpty(testConnection))
         {
-            // Reads the UserSecretsId from Janus.Api.csproj.
-            config.AddUserSecrets<Program>(optional: true);
+            builder.UseSetting("ConnectionStrings:Default", testConnection);
+        }
 
-            var builtConfig = config.Build();
-            var testConnection = builtConfig.GetConnectionString("Test");
-
-            if (!string.IsNullOrEmpty(testConnection))
-            {
-                config.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:Default"] = testConnection
-                });
-            }
-        });
+        builder.UseSetting("RateLimiting:CreateEvent:PermitLimit", "1000000");
+        builder.UseSetting("RateLimiting:General:PermitLimit", "1000000");
     }
 }
