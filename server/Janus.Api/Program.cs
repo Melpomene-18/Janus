@@ -34,6 +34,10 @@ var windowMinutesCreateEvent = builder.Configuration.GetValue("RateLimiting:Crea
 var permitLimitGeneral = builder.Configuration.GetValue("RateLimiting:General:PermitLimit", 120);
 var windowMinutesGeneral = builder.Configuration.GetValue("RateLimiting:General:WindowMinutes", 1);
 
+// This function works in three parts, but essentially:
+// Since Render backs cloudflare, when it forwards a request we need to parse that header for the user's actual IP address.
+// Otherwise, we're running this locally, so we don't have this header attached (since Cloudflare isn't here).
+// Lastly, and just like before "unknown" serves as net safety, preventing a crash.
 static string GetClientIp(HttpContext httpContext) =>
     httpContext.Request.Headers["CF-Connecting-IP"].FirstOrDefault()
     ?? httpContext.Connection.RemoteIpAddress?.ToString()
@@ -110,13 +114,6 @@ app.MapGet("/", () => "Hello World!");
 app.MapEventEndpoints();
 app.MapRsvpEndpoints();
 app.MapAdminEndpoints();
-app.MapGet("/debug/ip", (HttpContext ctx) => new
-{
-    remoteIp = ctx.Connection.RemoteIpAddress?.ToString(),
-    forwardedFor = ctx.Request.Headers["X-Forwarded-For"].ToString(),
-    cfConnectingIp = ctx.Request.Headers["CF-Connecting-IP"].ToString(),
-    trueClientIp = ctx.Request.Headers["True-Client-IP"].ToString()
-});
 
 app.Run();
 public partial class Program { } // Expose the class for integration tests.
